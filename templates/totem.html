@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Totem — Autoatendimento</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/tabler-icons.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#1D9E75;--green-d:#0F6E56;--green-l:#E1F5EE;
+  --red:#DC2626;--red-l:#FEF2F2;
+  --amber:#F59E0B;--amber-l:#FFFBEB;
+  --bg:#F0F4F8;--surface:#fff;
+  --text:#111827;--text2:#6B7280;--text3:#9CA3AF;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.15);
+  --r:14px;--r2:20px;--shadow:0 2px 8px rgba(0,0,0,0.08);--shadow2:0 8px 32px rgba(0,0,0,0.12);
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;user-select:none}
+button,input{font-family:inherit}
+
+/* ===== TELAS ===== */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center}
+.screen.active{display:flex}
+
+/* ===== TELA INICIAL ===== */
+#screenWelcome{background:linear-gradient(160deg,#0F6E56 0%,#1D9E75 60%,#5DCAA5 100%);color:#fff}
+.welcome-logo{font-size:80px;margin-bottom:24px;opacity:.95}
+.welcome-title{font-size:48px;font-weight:700;margin-bottom:12px;letter-spacing:-1px}
+.welcome-sub{font-size:22px;opacity:.8;margin-bottom:60px}
+.welcome-btn{background:#fff;color:var(--green-d);font-size:22px;font-weight:700;padding:22px 60px;border:none;border-radius:100px;cursor:pointer;box-shadow:0 8px 32px rgba(0,0,0,0.2);transition:transform .15s,box-shadow .15s;display:flex;align-items:center;gap:14px}
+.welcome-btn:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,0.25)}
+.welcome-btn:active{transform:translateY(0)}
+.welcome-btn i{font-size:28px}
+.welcome-hint{margin-top:32px;font-size:15px;opacity:.6;display:flex;align-items:center;gap:8px}
+
+/* ===== TELA PDV (SCAN) ===== */
+#screenPDV{background:transparent;flex-direction:row;align-items:stretch;justify-content:stretch;padding:0}
+.pdv-panel-left{flex:1;display:flex;flex-direction:column;padding:24px;gap:16px;overflow:hidden}
+.pdv-panel-right{width:420px;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);display:flex;flex-direction:column;box-shadow:-4px 0 24px rgba(0,0,0,0.10)}
+
+/* Header PDV */
+.pdv-header{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);border-radius:var(--r2);padding:16px 22px;box-shadow:var(--shadow)}
+.pdv-header-brand{display:flex;align-items:center;gap:12px}
+.pdv-brand-icon{width:44px;height:44px;background:var(--green-l);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:22px}
+.pdv-brand-name{font-size:16px;font-weight:700;color:var(--text)}
+.pdv-cancel-btn{display:flex;align-items:center;gap:8px;padding:10px 20px;border:1.5px solid var(--border2);border-radius:100px;background:transparent;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.pdv-cancel-btn:hover{background:var(--red-l);border-color:var(--red);color:var(--red)}
+
+/* Scanner */
+.scanner-area{background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);border-radius:var(--r2);padding:28px 24px;box-shadow:var(--shadow);display:flex;align-items:center;gap:18px}
+.scanner-icon{width:64px;height:64px;background:var(--green-l);border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:32px;flex-shrink:0}
+.scanner-text{flex:1}
+.scanner-label{font-size:13px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.scanner-input{width:100%;font-size:18px;font-weight:600;border:2px solid var(--green);border-radius:10px;padding:12px 16px;color:var(--text);background:#fff;outline:none}
+.scanner-input::placeholder{color:var(--text3);font-weight:400}
+.scanner-status{font-size:13px;margin-top:8px;min-height:20px;font-weight:500}
+.scanner-status.ok{color:var(--green)}
+.scanner-status.err{color:var(--red)}
+
+/* Produto adicionado — flash */
+.prod-flash{background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);border-radius:var(--r2);padding:20px 24px;box-shadow:var(--shadow);display:flex;align-items:center;gap:18px;border:2px solid transparent;transition:border-color .3s}
+.prod-flash.show{border-color:var(--green)}
+.prod-flash-icon{width:56px;height:56px;background:var(--green-l);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--green);font-size:28px;flex-shrink:0}
+.prod-flash-name{font-size:18px;font-weight:700;color:var(--text);margin-bottom:4px}
+.prod-flash-price{font-size:15px;color:var(--green);font-weight:600}
+.prod-flash-cat{font-size:12px;color:var(--text2);margin-top:2px}
+.prod-flash-empty{font-size:16px;color:var(--text3);font-weight:500}
+
+/* Lista de itens no painel esquerdo */
+.items-list-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.item-card{background:rgba(255,255,255,0.92);backdrop-filter:blur(4px);border-radius:var(--r);padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.ic-num{width:32px;height:32px;background:var(--green-l);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--green-d);flex-shrink:0}
+.ic-info{flex:1}
+.ic-name{font-size:14px;font-weight:600;color:var(--text)}
+.ic-detail{font-size:12px;color:var(--text2);margin-top:2px}
+.ic-qty-ctrl{display:flex;align-items:center;gap:8px}
+.ic-qty-btn{width:30px;height:30px;border:1.5px solid var(--border2);border-radius:8px;background:var(--bg);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:var(--text);transition:background .1s}
+.ic-qty-btn:hover{background:var(--border)}
+.ic-qty-num{font-size:16px;font-weight:700;min-width:24px;text-align:center}
+.ic-total{font-size:16px;font-weight:700;color:var(--text);min-width:90px;text-align:right}
+.ic-del{color:var(--text3);cursor:pointer;font-size:20px;padding:4px;border-radius:6px;transition:color .15s}
+.ic-del:hover{color:var(--red)}
+
+/* Painel direito — Carrinho */
+.cart-right-header{padding:22px 22px 14px;border-bottom:1px solid var(--border)}
+.cart-right-title{font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.cart-right-count{font-size:13px;color:var(--text2);margin-top:4px;font-weight:500}
+.cart-right-items{flex:1;overflow-y:auto;padding:14px 0}
+.cri-empty{padding:40px 22px;text-align:center;color:var(--text3);font-size:15px;line-height:2}
+.cri-empty i{font-size:48px;display:block;margin-bottom:8px}
+.cri-row{display:flex;justify-content:space-between;align-items:center;padding:9px 22px;font-size:14px;border-bottom:1px solid var(--border)}
+.cri-row:last-child{border-bottom:none}
+.cri-name{flex:1;font-weight:500;color:var(--text)}
+.cri-qty-label{font-size:13px;color:var(--text2);margin:0 10px}
+.cri-subtotal{font-weight:700;color:var(--text)}
+
+/* Totais carrinho direito */
+.cart-right-totals{padding:16px 22px;border-top:1px solid var(--border)}
+.crt-row{display:flex;justify-content:space-between;font-size:14px;color:var(--text2);padding:3px 0}
+.crt-row.big{font-size:26px;font-weight:700;color:var(--text);padding-top:10px;border-top:2px solid var(--border);margin-top:8px}
+
+/* Botão finalizar */
+.btn-finalizar{width:100%;margin:14px 0 0;padding:20px;font-size:18px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s;letter-spacing:.01em}
+.btn-finalizar:hover{background:var(--green-d)}
+.btn-finalizar:disabled{background:var(--text3);cursor:not-allowed}
+.btn-finalizar i{font-size:22px}
+.cart-right-bottom{padding:0 16px 20px}
+
+/* ===== TELA PAGAMENTO ===== */
+#screenPagamento{background:transparent}
+.pag-wrap{width:100%;max-width:680px;display:flex;flex-direction:column;gap:20px}
+.pag-title{font-size:32px;font-weight:700;text-align:center;margin-bottom:4px}
+.pag-total{font-size:56px;font-weight:700;color:var(--green);text-align:center;margin-bottom:8px;letter-spacing:-2px}
+.pag-methods{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pag-method{background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);border:2px solid var(--border);border-radius:var(--r2);padding:28px 24px;cursor:pointer;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pag-method:hover{border-color:var(--green);background:var(--green-l);transform:translateY(-2px);box-shadow:var(--shadow2)}
+.pag-method.active{border-color:var(--green);background:var(--green-l)}
+.pag-method i{font-size:52px;color:var(--green)}
+.pag-method-name{font-size:20px;font-weight:700;color:var(--text)}
+.pag-method-sub{font-size:14px;color:var(--text2)}
+.pag-back{display:flex;align-items:center;gap:8px;background:none;border:1.5px solid var(--border2);border-radius:100px;padding:12px 28px;font-size:15px;font-weight:600;color:var(--text2);cursor:pointer;margin:0 auto;transition:all .15s}
+.pag-back:hover{background:var(--surface)}
+
+/* ===== TELA PROCESSANDO (Stone) ===== */
+#screenProcessando{background:rgba(255,255,255,0.88);backdrop-filter:blur(12px);flex-direction:column;gap:20px}
+.proc-icon{font-size:80px;color:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.proc-title{font-size:28px;font-weight:700}
+.proc-sub{font-size:18px;color:var(--text2);text-align:center;max-width:400px}
+.proc-valor{font-size:48px;font-weight:700;color:var(--green);margin:8px 0}
+.proc-cancel{margin-top:20px;background:none;border:1.5px solid var(--border2);border-radius:100px;padding:12px 32px;font-size:15px;font-weight:600;color:var(--text2);cursor:pointer}
+.proc-cancel:hover{border-color:var(--red);color:var(--red)}
+
+/* ===== TELA PIX ===== */
+#screenPix{background:rgba(255,255,255,0.9);backdrop-filter:blur(12px)}
+.pix-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:480px;width:100%}
+.pix-title{font-size:26px;font-weight:700;text-align:center}
+.pix-valor{font-size:48px;font-weight:700;color:var(--green);letter-spacing:-2px}
+.pix-qr-box{background:var(--bg);border-radius:24px;padding:24px;display:flex;align-items:center;justify-content:center}
+.pix-qr-box canvas{width:220px!important;height:220px!important}
+.pix-instrucoes{background:var(--green-l);border-radius:var(--r);padding:16px 20px;width:100%}
+.pix-instrucoes ol{padding-left:20px;font-size:15px;color:var(--green-d);line-height:2;font-weight:500}
+.pix-chave-box{background:var(--bg);border-radius:var(--r);padding:12px 18px;width:100%;text-align:center}
+.pix-chave-label{font-size:12px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.pix-chave-val{font-size:15px;font-weight:700;color:var(--text);margin-top:4px;word-break:break-all}
+.pix-aguardando{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text2);font-weight:600}
+.pix-aguardando i{font-size:20px;animation:spin 2s linear infinite;color:var(--green)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pix-confirmar{width:100%;padding:18px;font-size:17px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:var(--r);cursor:pointer}
+.pix-confirmar:hover{background:var(--green-d)}
+
+/* ===== TELA SUCESSO ===== */
+#screenSucesso{background:rgba(255,255,255,0.92);backdrop-filter:blur(12px)}
+.suc-icon{font-size:100px;color:var(--green);animation:pop .4s cubic-bezier(.68,-.55,.27,1.55)}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.suc-title{font-size:36px;font-weight:700;margin-bottom:8px}
+.suc-sub{font-size:18px;color:var(--text2);text-align:center;max-width:400px}
+.suc-valor{font-size:52px;font-weight:700;color:var(--green);margin:12px 0}
+.suc-pag{font-size:16px;color:var(--text2);margin-bottom:32px}
+.suc-btn{padding:18px 60px;font-size:18px;font-weight:700;background:var(--green);color:#fff;border:none;border-radius:100px;cursor:pointer}
+.suc-btn:hover{background:var(--green-d)}
+.suc-countdown{font-size:14px;color:var(--text3);margin-top:12px}
+
+/* ===== TELA ERRO ===== */
+#screenErro{background:rgba(255,255,255,0.92);backdrop-filter:blur(12px)}
+.err-icon{font-size:80px;color:var(--red)}
+.err-title{font-size:28px;font-weight:700;margin-bottom:8px}
+.err-msg{font-size:16px;color:var(--text2);text-align:center;max-width:400px;margin-bottom:28px}
+.err-btn{padding:16px 48px;font-size:16px;font-weight:700;background:var(--red);color:#fff;border:none;border-radius:100px;cursor:pointer}
+
+/* Timeout bar */
+.timeout-bar{position:fixed;top:0;left:0;height:4px;background:var(--green);transition:width 1s linear;z-index:999}
+</style>
+</head>
+<body>
+
+<div class="timeout-bar" id="timeoutBar" style="width:100%"></div>
+<!-- Fundo global — aparece em todas as telas -->
+<div id="globalBg" style="position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;transition:opacity .4s"></div>
+<div id="globalBgOverlay" style="position:fixed;inset:0;z-index:-1;background:transparent;transition:background .4s"></div>
+
+<!-- ===== TELA 1: BEM-VINDO ===== -->
+<div class="screen active" id="screenWelcome">
+  <div class="welcome-logo" id="welcomeLogo"><i class="ti ti-shopping-cart"></i></div>
+  <div class="welcome-title" id="welcomeNome">Mercadinho</div>
+  <div class="welcome-sub" id="welcomeSub">Autoatendimento 24h</div>
+  <div id="welcomeContent" style="display:flex;flex-direction:column;align-items:center">
+  <button class="welcome-btn" onclick="iniciarCompra()">
+    <i class="ti ti-scan"></i> Toque para começar
+  </button>
+  <div class="welcome-hint"><i class="ti ti-clock"></i> Escaneie seus produtos e pague com Pix ou cartão</div>
+</div>
+</div>
+
+<!-- ===== TELA 2: PDV / SCAN ===== -->
+<div class="screen" id="screenPDV">
+  <div class="pdv-panel-left">
+    <div class="pdv-header">
+      <div class="pdv-header-brand">
+        <div class="pdv-brand-icon" id="pdvLogoImg"><i class="ti ti-shopping-cart"></i></div>
+        <div class="pdv-brand-name" id="pdvNome">Mercadinho</div>
+      </div>
+      <button class="pdv-cancel-btn" onclick="cancelarCompra()"><i class="ti ti-x"></i> Cancelar</button>
+    </div>
+
+    <div class="scanner-area">
+      <div class="scanner-icon"><i class="ti ti-barcode"></i></div>
+      <div class="scanner-text">
+        <div class="scanner-label">Escaneie o código de barras</div>
+        <input type="text" id="scanInput" class="scanner-input"
+               placeholder="Aponte o leitor para o produto..."
+               autocomplete="off" autofocus
+               onkeydown="handleScan(event)">
+        <div class="scanner-status" id="scanStatus"></div>
+      </div>
+    </div>
+
+    <div class="prod-flash" id="prodFlash">
+      <div class="prod-flash-icon"><i class="ti ti-package"></i></div>
+      <div id="prodFlashInfo"><div class="prod-flash-empty">Escaneie um produto para adicionar</div></div>
+    </div>
+
+    <div class="items-list-wrap" id="itemsList">
+      <!-- itens renderizados aqui -->
+    </div>
+  </div>
+
+  <div class="pdv-panel-right">
+    <div class="cart-right-header">
+      <div class="cart-right-title"><i class="ti ti-shopping-cart" style="color:var(--green)"></i> Sua compra</div>
+      <div class="cart-right-count" id="cartCountLabel">Nenhum item</div>
+    </div>
+
+    <div class="cart-right-items" id="cartRightItems">
+      <div class="cri-empty"><i class="ti ti-scan"></i>Escaneie os produtos<br>para adicioná-los</div>
+    </div>
+
+    <div class="cart-right-totals">
+      <div class="crt-row"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
+      <div class="crt-row big"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
+    </div>
+
+    <div class="cart-right-bottom">
+      <button class="btn-finalizar" id="btnFinalizar" onclick="irParaPagamento()" disabled>
+        <i class="ti ti-arrow-right"></i> Finalizar e pagar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TELA 3: ESCOLHA DE PAGAMENTO ===== -->
+<div class="screen" id="screenPagamento">
+  <div class="pag-wrap">
+    <div class="pag-title">Como deseja pagar?</div>
+    <div class="pag-total" id="pagTotal">R$ 0,00</div>
+    <div class="pag-methods">
+      <div class="pag-method" onclick="pagarPix()">
+        <i class="ti ti-qrcode"></i>
+        <div class="pag-method-name">Pix</div>
+        <div class="pag-method-sub">QR Code — instantâneo</div>
+      </div>
+      <div class="pag-method" onclick="pagarStone()">
+        <i class="ti ti-credit-card"></i>
+        <div class="pag-method-name">Cartão</div>
+        <div class="pag-method-sub">Débito ou crédito na maquininha</div>
+      </div>
+    </div>
+    <button class="pag-back" onclick="voltarPDV()"><i class="ti ti-arrow-left"></i> Voltar</button>
+  </div>
+</div>
+
+<!-- ===== TELA 4: PROCESSANDO STONE ===== -->
+<div class="screen" id="screenProcessando">
+  <i class="ti ti-credit-card proc-icon"></i>
+  <div class="proc-title">Aguardando pagamento</div>
+  <div class="proc-valor" id="procValor">R$ 0,00</div>
+  <div class="proc-sub">Insira, aproxime ou passe o cartão na maquininha</div>
+  <button class="proc-cancel" onclick="cancelarPagamento()"><i class="ti ti-x"></i> Cancelar</button>
+</div>
+
+<!-- ===== TELA 5: PIX ===== -->
+<div class="screen" id="screenPix">
+  <div class="pix-wrap">
+    <div class="pix-title">Pague com Pix</div>
+    <div class="pix-valor" id="pixValor">R$ 0,00</div>
+    <div class="pix-qr-box"><canvas id="pixCanvas"></canvas></div>
+    <div class="pix-instrucoes">
+      <ol>
+        <li>Abra o app do seu banco</li>
+        <li>Escolha pagar com Pix</li>
+        <li>Escaneie o QR Code acima</li>
+        <li>Confirme o valor e pague</li>
+      </ol>
+    </div>
+    <div class="pix-chave-box">
+      <div class="pix-chave-label">Ou copie a chave Pix</div>
+      <div class="pix-chave-val" id="pixChaveDisplay">—</div>
+    </div>
+    <div class="pix-aguardando"><i class="ti ti-loader"></i> Aguardando confirmação do pagamento...</div>
+    <button class="pix-confirmar" onclick="confirmarPix()">✓ Já paguei — confirmar</button>
+    <button class="pag-back" style="width:100%;justify-content:center" onclick="voltarPagamento()"><i class="ti ti-arrow-left"></i> Voltar</button>
+  </div>
+</div>
+
+<!-- ===== TELA 6: SUCESSO ===== -->
+<div class="screen" id="screenSucesso">
+  <div class="suc-icon"><i class="ti ti-circle-check"></i></div>
+  <div class="suc-title">Pagamento aprovado!</div>
+  <div class="suc-valor" id="sucValor">R$ 0,00</div>
+  <div class="suc-pag" id="sucPag">via Pix</div>
+  <div class="suc-sub">Obrigado pela compra! Pegue seus produtos.</div>
+  <button class="suc-btn" onclick="voltarInicio()">Nova compra</button>
+  <div class="suc-countdown" id="sucCountdown">Voltando automaticamente em 10s</div>
+</div>
+
+<!-- ===== TELA 7: ERRO ===== -->
+<div class="screen" id="screenErro">
+  <div class="err-icon"><i class="ti ti-circle-x"></i></div>
+  <div class="err-title">Pagamento não aprovado</div>
+  <div class="err-msg" id="errMsg">Tente novamente ou escolha outra forma de pagamento.</div>
+  <button class="err-btn" onclick="voltarPagamento()">Tentar novamente</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+// ---------------------------------------------------------------------------
+// Estado
+// ---------------------------------------------------------------------------
+let cart = [];
+let nomeApp = 'Mercadinho';
+let timeoutTimer = null, timeoutSecs = 120, timeoutLeft = 0;
+let vendaId = null;
+let sucCountdownTimer = null;
+
+// ---------------------------------------------------------------------------
+// Inicialização
+// ---------------------------------------------------------------------------
+window.addEventListener('DOMContentLoaded', async () => {
+  const r = await fetch('/api/config/publico');
+  const cfg = await r.json();
+
+  nomeApp = cfg.nome_mercadinho || 'Mercadinho';
+  timeoutSecs = parseInt(cfg.totem_timeout || '120');
+
+  // Nome
+  document.getElementById('welcomeNome').textContent = nomeApp;
+  document.getElementById('pdvNome').textContent = nomeApp;
+
+  // Mensagem de boas-vindas
+  if (cfg.totem_msg) {
+    document.getElementById('welcomeSub').textContent = cfg.totem_msg;
+  }
+
+  // Logo do totem
+  if (cfg.totem_logo_path) {
+    const logoHtml = `<img src="${cfg.totem_logo_path}" alt="Logo" style="max-width:200px;max-height:100px;object-fit:contain;margin-bottom:16px;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.3))">`;
+    document.getElementById('welcomeLogo').innerHTML = logoHtml;
+    document.getElementById('pdvLogoImg').innerHTML =
+      `<img src="${cfg.totem_logo_path}" alt="Logo" style="max-height:32px;max-width:110px;object-fit:contain">`;
+  }
+
+  // Cor de destaque
+  const cor = cfg.totem_cor || '#1D9E75';
+  const corDark = shadeHex(cor, -20);
+  document.documentElement.style.setProperty('--green', cor);
+  document.documentElement.style.setProperty('--green-d', corDark);
+  document.documentElement.style.setProperty('--green-l', hexToRgba(cor, 0.12));
+
+  // Cor das letras do totem
+  const corTexto = cfg.totem_cor_texto || '#ffffff';
+  aplicarCorTexto(corTexto);
+
+  // Plano de fundo global (persiste em todas as telas)
+  const bgEl = document.getElementById('globalBg');
+  const overlayEl = document.getElementById('globalBgOverlay');
+  if (cfg.totem_bg_path) {
+    bgEl.style.backgroundImage = `url('${cfg.totem_bg_path}')`;
+    overlayEl.style.background = 'rgba(0,0,0,0.38)';
+    // Tela de boas-vindas: sem fundo próprio, usa o global
+    document.getElementById('screenWelcome').style.background = 'transparent';
+  } else {
+    // Gradiente padrão só na tela de boas-vindas; demais ficam com fundo claro
+    document.getElementById('screenWelcome').style.background =
+      `linear-gradient(160deg, ${corDark} 0%, ${cor} 60%, ${shadeHex(cor, 20)} 100%)`;
+    bgEl.style.backgroundImage = '';
+    overlayEl.style.background = '';
+  }
+
+  // Botão boas-vindas — cor do texto no botão branco
+  document.querySelectorAll('.welcome-btn').forEach(b => { b.style.color = corDark; });
+});
+
+function aplicarCorTexto(cor) {
+  // Aplica cor nas letras da tela de boas-vindas e telas do totem
+  document.querySelectorAll('.welcome-title, .welcome-sub, .welcome-hint').forEach(el => {
+    el.style.color = cor;
+  });
+  // Timeout bar usa a cor de destaque (não texto)
+}
+
+function shadeHex(hex, pct) {
+  const n = parseInt(hex.replace('#',''), 16);
+  const amt = Math.round(pct * 2.55);
+  const r = Math.max(0,Math.min(255,(n>>16)+amt));
+  const g = Math.max(0,Math.min(255,((n>>8)&0xff)+amt));
+  const b = Math.max(0,Math.min(255,(n&0xff)+amt));
+  return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+}
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.replace('#',''),16);
+  return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;
+}
+
+// ---------------------------------------------------------------------------
+// Navegação entre telas
+// ---------------------------------------------------------------------------
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  resetTimeout(id);
+}
+
+function resetTimeout(screen) {
+  clearInterval(timeoutTimer);
+  if (screen === 'screenWelcome') { document.getElementById('timeoutBar').style.width = '100%'; return; }
+  timeoutLeft = timeoutSecs;
+  document.getElementById('timeoutBar').style.width = '100%';
+  timeoutTimer = setInterval(() => {
+    timeoutLeft--;
+    document.getElementById('timeoutBar').style.width = (timeoutLeft / timeoutSecs * 100) + '%';
+    if (timeoutLeft <= 0) { clearInterval(timeoutTimer); voltarInicio(); }
+  }, 1000);
+}
+
+// ---------------------------------------------------------------------------
+// Fluxo principal
+// ---------------------------------------------------------------------------
+function iniciarCompra() {
+  cart = [];
+  renderCart();
+  showScreen('screenPDV');
+  setTimeout(() => document.getElementById('scanInput').focus(), 100);
+}
+
+function cancelarCompra() { if (cart.length === 0 || confirm('Cancelar a compra?')) voltarInicio(); }
+
+function voltarInicio() {
+  clearInterval(sucCountdownTimer);
+  cart = [];
+  vendaId = null;
+  showScreen('screenWelcome');
+}
+
+function voltarPDV() { showScreen('screenPDV'); setTimeout(() => document.getElementById('scanInput').focus(), 100); }
+function voltarPagamento() { showScreen('screenPagamento'); }
+
+function irParaPagamento() {
+  if (!cart.length) return;
+  const total = getTotal();
+  document.getElementById('pagTotal').textContent = fmtR(total);
+  showScreen('screenPagamento');
+}
+
+// ---------------------------------------------------------------------------
+// Scanner
+// ---------------------------------------------------------------------------
+let scanBuffer = '';
+let scanTimer = null;
+
+function handleScan(e) {
+  // Leitores de código de barras enviam os caracteres rápido + Enter no final
+  if (e.key === 'Enter') {
+    const codigo = document.getElementById('scanInput').value.trim();
+    if (codigo) buscarProduto(codigo);
+    document.getElementById('scanInput').value = '';
+  }
+}
+
+async function buscarProduto(codigo) {
+  const statusEl = document.getElementById('scanStatus');
+  statusEl.textContent = 'Buscando...';
+  statusEl.className = 'scanner-status';
+  try {
+    const r = await fetch(`/api/produtos/barcode/${encodeURIComponent(codigo)}`);
+    if (r.ok) {
+      const p = await r.json();
+      if (p.estoque <= 0) {
+        statusEl.textContent = '⚠ Produto sem estoque!';
+        statusEl.className = 'scanner-status err';
+        flashError();
+        return;
+      }
+      adicionarAoCart(p);
+      statusEl.textContent = '✓ ' + p.nome + ' adicionado!';
+      statusEl.className = 'scanner-status ok';
+      flashProduto(p);
+    } else {
+      statusEl.textContent = '✗ Produto não cadastrado: ' + codigo;
+      statusEl.className = 'scanner-status err';
+      flashError();
+    }
+  } catch(e) {
+    statusEl.textContent = '✗ Erro ao buscar produto';
+    statusEl.className = 'scanner-status err';
+  }
+  setTimeout(() => { statusEl.textContent = ''; statusEl.className = 'scanner-status'; }, 3000);
+}
+
+function flashProduto(p) {
+  const el = document.getElementById('prodFlash');
+  document.getElementById('prodFlashInfo').innerHTML = `
+    <div class="prod-flash-name">${p.nome}</div>
+    <div class="prod-flash-price">${fmtR(p.preco_venda)} por unidade</div>
+    <div class="prod-flash-cat">${p.categoria}</div>`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function flashError() {
+  const el = document.getElementById('prodFlash');
+  document.getElementById('prodFlashInfo').innerHTML = `<div style="color:var(--red);font-weight:600;font-size:16px">Produto não encontrado no sistema</div>`;
+  el.style.borderColor = 'var(--red)';
+  setTimeout(() => { el.style.borderColor = ''; document.getElementById('prodFlashInfo').innerHTML = '<div class="prod-flash-empty">Escaneie um produto para adicionar</div>'; }, 2500);
+}
+
+// ---------------------------------------------------------------------------
+// Carrinho
+// ---------------------------------------------------------------------------
+function adicionarAoCart(p) {
+  const ex = cart.find(x => x.id === p.id);
+  if (ex) ex.qty++;
+  else cart.push({...p, qty: 1});
+  renderCart();
+}
+
+function changeQty(i, d) {
+  cart[i].qty += d;
+  if (cart[i].qty <= 0) cart.splice(i, 1);
+  renderCart();
+  setTimeout(() => document.getElementById('scanInput').focus(), 50);
+}
+
+function removeItem(i) {
+  cart.splice(i, 1);
+  renderCart();
+  setTimeout(() => document.getElementById('scanInput').focus(), 50);
+}
+
+function getTotal() { return cart.reduce((s, x) => s + x.preco_venda * x.qty, 0); }
+
+function renderCart() {
+  const total = getTotal();
+  const count = cart.reduce((s, x) => s + x.qty, 0);
+  document.getElementById('cartSubtotal').textContent = fmtR(total);
+  document.getElementById('cartTotal').textContent = fmtR(total);
+  document.getElementById('cartCountLabel').textContent = count > 0 ? count + ' ' + (count === 1 ? 'item' : 'itens') : 'Nenhum item';
+  document.getElementById('btnFinalizar').disabled = cart.length === 0;
+
+  // Lista esquerda
+  const listEl = document.getElementById('itemsList');
+  listEl.innerHTML = cart.map((item, i) => `
+    <div class="item-card">
+      <div class="ic-num">${i+1}</div>
+      <div class="ic-info">
+        <div class="ic-name">${item.nome}</div>
+        <div class="ic-detail">${fmtR(item.preco_venda)} cada · ${item.categoria}</div>
+      </div>
+      <div class="ic-qty-ctrl">
+        <button class="ic-qty-btn" onclick="changeQty(${i},-1)">−</button>
+        <span class="ic-qty-num">${item.qty}</span>
+        <button class="ic-qty-btn" onclick="changeQty(${i},1)">+</button>
+      </div>
+      <div class="ic-total">${fmtR(item.preco_venda * item.qty)}</div>
+      <div class="ic-del" onclick="removeItem(${i})"><i class="ti ti-trash"></i></div>
+    </div>`).join('');
+
+  // Resumo direito
+  const rightEl = document.getElementById('cartRightItems');
+  if (!cart.length) {
+    rightEl.innerHTML = '<div class="cri-empty"><i class="ti ti-scan"></i>Escaneie os produtos<br>para adicioná-los</div>';
+  } else {
+    rightEl.innerHTML = cart.map(item => `
+      <div class="cri-row">
+        <span class="cri-name">${item.nome}</span>
+        <span class="cri-qty-label">x${item.qty}</span>
+        <span class="cri-subtotal">${fmtR(item.preco_venda * item.qty)}</span>
+      </div>`).join('');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pagamento — Pix
+// ---------------------------------------------------------------------------
+async function pagarPix() {
+  const total = getTotal();
+  document.getElementById('pixValor').textContent = fmtR(total);
+  showScreen('screenPix');
+  try {
+    const r = await fetch('/api/pix/gerar', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({valor: total})
+    });
+    const data = await r.json();
+    if (data.erro) { mostrarErro('Chave Pix não configurada. Contate o responsável.'); return; }
+    document.getElementById('pixChaveDisplay').textContent = data.chave;
+    const canvas = document.getElementById('pixCanvas');
+    QRCode.toCanvas(canvas, data.payload, {width: 220, margin: 2, color: {dark:'#111827', light:'#ffffff'}});
+  } catch(e) { mostrarErro('Erro ao gerar QR Code Pix.'); }
+}
+
+async function confirmarPix() {
+  // Registra a venda como concluída via Pix
+  await registrarVenda('pix');
+  mostrarSucesso('Pix');
+}
+
+// ---------------------------------------------------------------------------
+// Pagamento — Stone Link
+// ---------------------------------------------------------------------------
+async function pagarStone() {
+  const total = getTotal();
+  document.getElementById('procValor').textContent = fmtR(total);
+  showScreen('screenProcessando');
+  try {
+    const r = await fetch('/api/stone/cobrar', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({valor: total, tipo: 'credit'})
+    });
+    const data = await r.json();
+    if (data.ok) {
+      await registrarVenda('stone', data.atk || '');
+      mostrarSucesso('Cartão');
+    } else {
+      mostrarErro(data.mensagem || 'Pagamento recusado. Tente novamente.');
+    }
+  } catch(e) {
+    mostrarErro('Erro de comunicação com a maquininha. Tente novamente.');
+  }
+}
+
+async function cancelarPagamento() {
+  await fetch('/api/stone/cancelar', {method:'POST'});
+  voltarPagamento();
+}
+
+// ---------------------------------------------------------------------------
+// Registrar venda no banco
+// ---------------------------------------------------------------------------
+async function registrarVenda(pagamento, ref = '') {
+  const itens = cart.map(x => ({
+    produto_id: x.id, nome_produto: x.nome,
+    quantidade: x.qty, preco_unitario: x.preco_venda
+  }));
+  const r = await fetch('/api/vendas', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({pagamento, itens, referencia: ref})
+  });
+  const d = await r.json();
+  vendaId = d.venda_id;
+}
+
+// ---------------------------------------------------------------------------
+// Telas de feedback
+// ---------------------------------------------------------------------------
+function mostrarSucesso(metodo) {
+  const total = getTotal();
+  document.getElementById('sucValor').textContent = fmtR(total);
+  document.getElementById('sucPag').textContent = 'via ' + metodo;
+  showScreen('screenSucesso');
+  let n = 10;
+  document.getElementById('sucCountdown').textContent = `Voltando automaticamente em ${n}s`;
+  clearInterval(sucCountdownTimer);
+  sucCountdownTimer = setInterval(() => {
+    n--;
+    document.getElementById('sucCountdown').textContent = `Voltando automaticamente em ${n}s`;
+    if (n <= 0) { clearInterval(sucCountdownTimer); voltarInicio(); }
+  }, 1000);
+}
+
+function mostrarErro(msg) {
+  document.getElementById('errMsg').textContent = msg;
+  showScreen('screenErro');
+}
+
+// ---------------------------------------------------------------------------
+// Utilitários
+// ---------------------------------------------------------------------------
+function fmtR(v) { return 'R$ ' + (v||0).toFixed(2).replace('.', ','); }
+
+// Manter foco no input de scan quando na tela PDV
+document.addEventListener('click', () => {
+  if (document.getElementById('screenPDV').classList.contains('active')) {
+    setTimeout(() => document.getElementById('scanInput').focus(), 50);
+  }
+});
+</script>
+</body>
+</html>

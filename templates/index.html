@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MercadinhoApp — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/tabler-icons.min.css">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo" id="sidebarLogo">
+        <div class="brand-icon"><i class="ti ti-shopping-cart"></i></div>
+      </div>
+      <div>
+        <div class="brand-name" id="brandName">MercadinhoApp</div>
+        <div class="brand-sub" id="brandPerfil">carregando...</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="nav-item active" data-page="dashboard" onclick="navTo('dashboard',this)"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></a>
+      <a class="nav-item admin-only" data-page="pdv" onclick="navTo('pdv',this)"><i class="ti ti-cash-register"></i><span>PDV / Venda</span></a>
+      <a class="nav-item admin-only" data-page="produtos" onclick="navTo('produtos',this)"><i class="ti ti-package"></i><span>Cadastro</span></a>
+      <a class="nav-item" data-page="estoque" onclick="navTo('estoque',this)"><i class="ti ti-box"></i><span>Estoque</span></a>
+      <a class="nav-item admin-only" data-page="relatorios" onclick="navTo('relatorios',this)"><i class="ti ti-chart-bar"></i><span>Relatórios</span></a>
+      <a class="nav-item admin-only" data-page="usuarios" onclick="navTo('usuarios',this)"><i class="ti ti-users"></i><span>Usuários</span></a>
+    </div>
+    <div class="nav-bottom">
+      <a class="nav-item admin-only" data-page="config" onclick="navTo('config',this)"><i class="ti ti-settings"></i><span>Configurações</span></a>
+      <a class="nav-item" onclick="sair()"><i class="ti ti-logout"></i><span>Sair</span></a>
+    </div>
+  </nav>
+
+  <div class="main-area">
+    <header class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="topbar-right">
+        <div id="alertaBadge" class="alerta-badge hidden" onclick="navTo('estoque',document.querySelector('[data-page=estoque]'))">
+          <i class="ti ti-alert-triangle"></i> <span id="alertaCount">0</span> alertas
+        </div>
+        <div class="user-chip" id="userChip">
+          <i class="ti ti-user-circle"></i>
+          <span id="topbarUserNome">—</span>
+          <span class="perfil-pill" id="perfilPill">—</span>
+        </div>
+        <div class="topbar-date" id="topbarDate"></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <section id="page-dashboard" class="page active">
+        <div class="metrics-grid" id="dashMetrics">
+          <div class="metric-card"><div class="mc-label">Vendas hoje</div><div class="mc-value" id="mVendas">—</div><div class="mc-sub" id="mVendasSub"></div></div>
+          <div class="metric-card"><div class="mc-label">Transações</div><div class="mc-value" id="mTrans">—</div><div class="mc-sub" id="mTransSub"></div></div>
+          <div class="metric-card"><div class="mc-label">Ticket médio</div><div class="mc-value" id="mTicket">—</div></div>
+          <div class="metric-card"><div class="mc-label">Alertas estoque</div><div class="mc-value" id="mAlertas">—</div><div class="mc-sub danger" id="mAlertasSub"></div></div>
+        </div>
+        <div class="two-col">
+          <div class="card"><div class="card-head"><span class="card-title">Vendas por hora</span></div><div class="chart-wrap"><canvas id="chartHora" height="140"></canvas></div></div>
+          <div class="card"><div class="card-head"><span class="card-title">Últimas vendas</span></div>
+            <table class="data-table" id="tblUltimas"><thead><tr><th>Hora</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+        <div class="card"><div class="card-head"><span class="card-title">Mais vendidos hoje</span></div>
+          <table class="data-table" id="tblTopProd"><thead><tr><th>Produto</th><th>Qtd</th><th>Receita</th><th>Estoque</th></tr></thead><tbody></tbody></table>
+        </div>
+      </section>
+
+      <!-- PDV -->
+      <section id="page-pdv" class="page">
+        <div class="pdv-layout">
+          <div class="pdv-left">
+            <div class="pdv-search"><i class="ti ti-search"></i><input type="text" id="searchProd" placeholder="Buscar produto ou código de barras..." oninput="filtrarProd(this.value)" autofocus></div>
+            <div class="prod-grid" id="prodGrid"></div>
+          </div>
+          <div class="pdv-right">
+            <div class="cart-header"><span class="card-title"><i class="ti ti-shopping-cart"></i> Carrinho</span><span class="cart-count" id="cartCount">0 itens</span></div>
+            <div class="cart-items" id="cartItems"><div class="cart-empty"><i class="ti ti-mood-empty"></i><br>Nenhum item</div></div>
+            <div class="cart-totals">
+              <div class="total-row"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
+              <div class="total-row big"><span>Total</span><span id="cartTotal">R$ 0,00</span></div>
+            </div>
+            <div class="payment-section">
+              <div class="pay-tabs">
+                <div class="pay-tab active" id="tab-pix" onclick="selectPay('pix')"><i class="ti ti-qrcode"></i><span>Pix</span></div>
+                <div class="pay-tab" id="tab-stone" onclick="selectPay('stone')"><i class="ti ti-credit-card"></i><span>Stone</span></div>
+                <div class="pay-tab" id="tab-dinheiro" onclick="selectPay('dinheiro')"><i class="ti ti-cash"></i><span>Dinheiro</span></div>
+              </div>
+              <div id="pix-panel" class="pay-panel">
+                <div class="pix-box">
+                  <div id="pixQR" class="pix-qr-placeholder"><i class="ti ti-qrcode"></i></div>
+                  <div class="pix-info"><div class="pix-label">Chave Pix</div><div class="pix-key" id="pixKeyDisplay">—</div></div>
+                </div>
+              </div>
+              <div id="stone-panel" class="pay-panel hidden"><div class="stone-box"><i class="ti ti-credit-card"></i><div>Aproxime, insira ou passe o cartão na maquininha Stone</div></div></div>
+              <div id="dinheiro-panel" class="pay-panel hidden">
+                <div class="dinheiro-box">
+                  <div class="form-row"><label>Valor recebido (R$)</label><input type="number" id="valorRecebido" step="0.01" placeholder="0,00" oninput="calcTroco()"></div>
+                  <div class="troco-info" id="trocoInfo"></div>
+                </div>
+              </div>
+              <button class="btn-finalizar" id="btnFinalizar" onclick="finalizarVenda()"><i class="ti ti-check"></i> Finalizar venda</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRODUTOS -->
+      <section id="page-produtos" class="page">
+        <div class="section-actions">
+          <input type="text" class="search-input" placeholder="Buscar produto ou código de barras..." oninput="filtrarProdTable(this.value)">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="exportarProdutosXLS()" title="Exportar catálogo em Excel"><i class="ti ti-file-spreadsheet"></i> Exportar XLS</button>
+            <button class="btn" onclick="document.getElementById('importXLSInput').click()" title="Importar produtos de planilha Excel"><i class="ti ti-file-upload"></i> Importar XLS</button>
+            <input type="file" id="importXLSInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarProdutosXLS(this)">
+            <a class="btn" href="/static/modelo_produtos.xlsx" download title="Baixar modelo de planilha para importação"><i class="ti ti-download"></i> Modelo</a>
+            <button class="btn btn-primary" onclick="abrirModalProduto()"><i class="ti ti-plus"></i> Novo produto</button>
+          </div>
+        </div>
+        <div class="import-info hidden" id="importInfo"></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="data-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Cód. Barras</th><th>Venda</th><th>Custo</th><th>Margem</th><th>Estoque</th><th>Status</th><th></th></tr></thead><tbody id="tblProdutos"></tbody></table>
+        </div>
+      </section>
+
+      <!-- ESTOQUE -->
+      <section id="page-estoque" class="page">
+        <div id="alertasEstoque" class="alert-banner hidden"><i class="ti ti-alert-triangle"></i><span id="alertaTexto"></span></div>
+        <div class="section-actions">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="exportarEstoqueXLS('todos')"><i class="ti ti-file-spreadsheet"></i> Exportar tudo</button>
+            <button class="btn" style="border-color:#F59E0B;color:#92400E" onclick="exportarEstoqueXLS('baixo')"><i class="ti ti-alert-triangle"></i> Estoque baixo</button>
+            <button class="btn" style="border-color:#DC2626;color:#991B1B" onclick="exportarEstoqueXLS('zerado')"><i class="ti ti-circle-x"></i> Estoque zerado</button>
+          </div>
+          <div style="font-size:12px;color:var(--text2)" id="estCountInfo"></div>
+        </div>
+        <div class="estoque-tabs" style="display:flex;gap:6px;margin-bottom:14px">
+          <button class="estoque-tab active" id="etab-todos" onclick="filtrarEstoqueTab('todos',this)"><i class="ti ti-list"></i> Todos</button>
+          <button class="estoque-tab" id="etab-baixo" onclick="filtrarEstoqueTab('baixo',this)"><i class="ti ti-alert-triangle"></i> Estoque baixo</button>
+          <button class="estoque-tab" id="etab-zerado" onclick="filtrarEstoqueTab('zerado',this)"><i class="ti ti-circle-x"></i> Zerado</button>
+          <button class="estoque-tab" id="etab-ok" onclick="filtrarEstoqueTab('ok',this)"><i class="ti ti-circle-check"></i> OK</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="data-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Atual</th><th>Mínimo</th><th>Máximo</th><th>Status</th><th>Ação</th></tr></thead><tbody id="tblEstoque"></tbody></table>
+        </div>
+      </section>
+
+      <!-- RELATÓRIOS -->
+      <section id="page-relatorios" class="page">
+        <div class="section-actions" style="flex-wrap:wrap;gap:10px">
+          <div class="period-tabs">
+            <button class="period-btn active" onclick="carregarRelatorio(7,this)">7 dias</button>
+            <button class="period-btn" onclick="carregarRelatorio(15,this)">15 dias</button>
+            <button class="period-btn" onclick="carregarRelatorio(30,this)">30 dias</button>
+            <button class="period-btn" onclick="carregarRelatorio(90,this)">90 dias</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="baixarRelatorioVendas('csv')"><i class="ti ti-file-type-csv"></i> Vendas CSV</button>
+            <button class="btn" onclick="baixarRelatorioVendas('xls')"><i class="ti ti-file-spreadsheet"></i> Vendas XLS</button>
+            <button class="btn" style="border-color:#F59E0B;color:#92400E" onclick="baixarRelatorioEstoque('baixo')"><i class="ti ti-alert-triangle"></i> Estoque baixo XLS</button>
+            <button class="btn" style="border-color:#DC2626;color:#991B1B" onclick="baixarRelatorioEstoque('zerado')"><i class="ti ti-circle-x"></i> Zerado XLS</button>
+          </div>
+        </div>
+        <div class="metrics-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="metric-card"><div class="mc-label">Receita do período</div><div class="mc-value" id="rReceita">—</div></div>
+          <div class="metric-card"><div class="mc-label">Transações</div><div class="mc-value" id="rTrans">—</div></div>
+          <div class="metric-card"><div class="mc-label">Ticket médio</div><div class="mc-value" id="rTicket">—</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card"><div class="card-head"><span class="card-title">Receita diária</span></div><div class="chart-wrap"><canvas id="chartSemana" height="140"></canvas></div></div>
+          <div class="card"><div class="card-head"><span class="card-title">Por categoria</span></div><div id="catList"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Histórico de vendas por período</span></div>
+          <table class="data-table"><thead><tr><th>Data</th><th>Transações</th><th>Receita</th><th>Pix</th><th>Stone</th><th>Ticket médio</th></tr></thead><tbody id="tblRelatorio"></tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Produtos mais vendidos</span></div>
+          <table class="data-table"><thead><tr><th>Produto</th><th>Categoria</th><th>Qtd vendida</th><th>Receita total</th></tr></thead><tbody id="tblRelMaisVendidos"></tbody></table>
+        </div>
+      </section>
+
+      <!-- USUÁRIOS -->
+      <section id="page-usuarios" class="page">
+        <div class="section-actions">
+          <span style="font-size:13px;color:var(--text2)">Gerencie quem acessa o sistema e o que cada um pode fazer</span>
+          <button class="btn btn-primary" onclick="abrirModalUsuario()"><i class="ti ti-user-plus"></i> Novo usuário</button>
+        </div>
+
+        <!-- Perfis explicados -->
+        <div class="two-col" style="margin-bottom:16px">
+          <div class="perfil-info-card admin">
+            <div class="pic-icon"><i class="ti ti-shield-check"></i></div>
+            <div>
+              <div class="pic-title">Administrador</div>
+              <div class="pic-desc">Acesso total: dashboard, PDV, produtos, relatórios, usuários e configurações</div>
+            </div>
+          </div>
+          <div class="perfil-info-card repositor">
+            <div class="pic-icon"><i class="ti ti-package"></i></div>
+            <div>
+              <div class="pic-title">Repositor</div>
+              <div class="pic-desc">Acesso restrito: apenas dashboard básico e reposição de estoque</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden">
+          <table class="data-table"><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Status</th><th>Criado em</th><th></th></tr></thead><tbody id="tblUsuarios"></tbody></table>
+        </div>
+
+        <!-- Minha senha -->
+        <div class="card" style="max-width:420px;margin-top:16px">
+          <div class="card-head"><span class="card-title"><i class="ti ti-key"></i> Minha senha</span></div>
+          <div class="form-row"><label>Senha atual</label><input type="password" id="senhaAtual" placeholder="••••••••"></div>
+          <div class="form-row"><label>Nova senha</label><input type="password" id="senhaNova" placeholder="••••••••"></div>
+          <div class="form-row"><label>Confirmar nova senha</label><input type="password" id="senhaConfirma" placeholder="••••••••"></div>
+          <button class="btn btn-primary" onclick="trocarSenha()"><i class="ti ti-lock"></i> Alterar senha</button>
+        </div>
+      </section>
+
+      <!-- CONFIG -->
+      <section id="page-config" class="page">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-building-store"></i> Estabelecimento</span></div>
+            <div class="form-row"><label>Nome do mercadinho</label><input type="text" id="cfg_nome_mercadinho"></div>
+            <div class="form-row"><label>CNPJ / CPF</label><input type="text" id="cfg_cnpj"></div>
+            <div class="form-row"><label>Endereço</label><input type="text" id="cfg_endereco"></div>
+            <button class="btn btn-primary" onclick="salvarConfig(['nome_mercadinho','cnpj','endereco'])">Salvar</button>
+          </div>
+
+          <!-- LOGO -->
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-photo"></i> Logotipo</span></div>
+            <p class="card-desc">O logo aparece na tela de login, no totem e no menu lateral. Formatos: PNG, JPG, SVG (recomendado: fundo transparente PNG).</p>
+            <div class="logo-upload-area" id="logoUploadArea" onclick="document.getElementById('logoFile').click()">
+              <div id="logoPreviewWrap">
+                <i class="ti ti-cloud-upload" style="font-size:36px;color:var(--text3)"></i>
+                <div style="font-size:13px;color:var(--text2);margin-top:8px">Clique para escolher o arquivo</div>
+                <div style="font-size:11px;color:var(--text3);margin-top:4px">PNG, JPG, SVG ou WEBP · máx. 2MB</div>
+              </div>
+            </div>
+            <input type="file" id="logoFile" accept=".png,.jpg,.jpeg,.svg,.webp" style="display:none" onchange="uploadLogo(this)">
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-primary" style="flex:1" onclick="document.getElementById('logoFile').click()"><i class="ti ti-upload"></i> Enviar logo</button>
+              <button class="btn btn-danger" id="btnRemoverLogo" style="display:none" onclick="removerLogo()"><i class="ti ti-trash"></i> Remover</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-qrcode"></i> Pagamento Pix</span></div>
+            <div class="form-row"><label>Tipo da chave</label>
+              <select id="cfg_pix_tipo"><option value="email">E-mail</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option></select>
+            </div>
+            <div class="form-row"><label>Chave Pix</label><input type="text" id="cfg_pix_chave" placeholder="seu@email.com"></div>
+            <button class="btn btn-primary" onclick="salvarConfig(['pix_tipo','pix_chave'])">Salvar</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-credit-card"></i> Maquininha Stone</span></div>
+            <p class="card-desc">Obtenha as credenciais em <a href="https://dashboard.stone.com.br" target="_blank">dashboard.stone.com.br</a></p>
+            <div class="form-row"><label>Stone Code</label><input type="text" id="cfg_stone_stone_code" placeholder="000000000"></div>
+            <div class="form-row"><label>Serial do terminal</label><input type="text" id="cfg_stone_serial" placeholder="STN0000000"></div>
+            <button class="btn btn-primary" onclick="salvarConfig(['stone_stone_code','stone_serial'])">Salvar</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-bell"></i> Alertas</span></div>
+            <div class="form-row"><label>E-mail para alertas</label><input type="email" id="cfg_alerta_email"></div>
+            <div class="form-row"><label>WhatsApp (com DDD)</label><input type="text" id="cfg_alerta_whatsapp" placeholder="67991234567"></div>
+            <button class="btn btn-primary" onclick="salvarConfig(['alerta_email','alerta_whatsapp'])">Salvar</button>
+          </div>
+
+          <div class="card" style="grid-column:span 2">
+            <div class="card-head"><span class="card-title"><i class="ti ti-device-tablet"></i> Totem — Aparência e comportamento</span></div>
+            <div class="totem-config-grid">
+
+              <!-- Logo do totem -->
+              <div class="totem-section">
+                <div class="totem-section-title"><i class="ti ti-photo"></i> Logo no totem</div>
+                <p class="card-desc" style="margin-bottom:12px">Exibido na tela de boas-vindas e durante o atendimento. Recomendado: PNG com fundo transparente.</p>
+                <div class="upload-area" id="totemLogoArea" onclick="document.getElementById('totemLogoFile').click()">
+                  <div id="totemLogoPreview">
+                    <i class="ti ti-photo" style="font-size:32px;color:var(--text3)"></i>
+                    <div style="font-size:13px;color:var(--text2);margin-top:8px">Clique para escolher</div>
+                    <div style="font-size:11px;color:var(--text3);margin-top:3px">PNG, JPG, SVG · máx. 2MB</div>
+                  </div>
+                </div>
+                <input type="file" id="totemLogoFile" accept=".png,.jpg,.jpeg,.svg,.webp" style="display:none" onchange="uploadTotemAsset('logo', this)">
+                <div style="display:flex;gap:8px;margin-top:10px">
+                  <button class="btn btn-primary" style="flex:1" onclick="document.getElementById('totemLogoFile').click()"><i class="ti ti-upload"></i> Enviar logo</button>
+                  <button class="btn btn-danger" id="btnRemoverTotemLogo" style="display:none" onclick="removerTotemAsset('logo')"><i class="ti ti-trash"></i></button>
+                </div>
+              </div>
+
+              <!-- Plano de fundo do totem -->
+              <div class="totem-section">
+                <div class="totem-section-title"><i class="ti ti-photo-filled"></i> Plano de fundo</div>
+                <p class="card-desc" style="margin-bottom:12px">Imagem de fundo da tela de boas-vindas do totem. Recomendado: 1080×1920px (retrato) ou 1920×1080px (paisagem).</p>
+                <div class="upload-area" id="totemBgArea" onclick="document.getElementById('totemBgFile').click()">
+                  <div id="totemBgPreview">
+                    <i class="ti ti-image" style="font-size:32px;color:var(--text3)"></i>
+                    <div style="font-size:13px;color:var(--text2);margin-top:8px">Clique para escolher</div>
+                    <div style="font-size:11px;color:var(--text3);margin-top:3px">JPG, PNG, WEBP · máx. 5MB</div>
+                  </div>
+                </div>
+                <input type="file" id="totemBgFile" accept=".jpg,.jpeg,.png,.webp" style="display:none" onchange="uploadTotemAsset('bg', this)">
+                <div style="display:flex;gap:8px;margin-top:10px">
+                  <button class="btn btn-primary" style="flex:1" onclick="document.getElementById('totemBgFile').click()"><i class="ti ti-upload"></i> Enviar fundo</button>
+                  <button class="btn btn-danger" id="btnRemoverTotemBg" style="display:none" onclick="removerTotemAsset('bg')"><i class="ti ti-trash"></i></button>
+                </div>
+              </div>
+
+              <!-- Cores -->
+              <div class="totem-section">
+                <div class="totem-section-title"><i class="ti ti-palette"></i> Cores do totem</div>
+
+                <div class="cor-label">Cor de destaque <span style="font-weight:400;color:var(--text2)">(botões, ícones, borda)</span></div>
+                <div class="color-picker-row" style="margin-bottom:10px">
+                  <input type="color" id="cfg_totem_cor" value="#1D9E75" oninput="previewCorTotem(this.value)">
+                  <div class="color-swatches">
+                    <div class="swatch" style="background:#1D9E75" onclick="setCorTotem('#1D9E75')" title="Verde"></div>
+                    <div class="swatch" style="background:#2563EB" onclick="setCorTotem('#2563EB')" title="Azul"></div>
+                    <div class="swatch" style="background:#7C3AED" onclick="setCorTotem('#7C3AED')" title="Roxo"></div>
+                    <div class="swatch" style="background:#DC2626" onclick="setCorTotem('#DC2626')" title="Vermelho"></div>
+                    <div class="swatch" style="background:#D97706" onclick="setCorTotem('#D97706')" title="Âmbar"></div>
+                    <div class="swatch" style="background:#0F766E" onclick="setCorTotem('#0F766E')" title="Teal"></div>
+                    <div class="swatch" style="background:#111827" onclick="setCorTotem('#111827')" title="Escuro"></div>
+                  </div>
+                </div>
+
+                <div class="cor-label" style="margin-top:4px">Cor das letras <span style="font-weight:400;color:var(--text2)">(títulos e textos da boas-vindas)</span></div>
+                <div class="color-picker-row" style="margin-bottom:12px">
+                  <input type="color" id="cfg_totem_cor_texto" value="#ffffff" oninput="previewCorTexto(this.value)">
+                  <div class="color-swatches">
+                    <div class="swatch" style="background:#ffffff;border:1.5px solid #ddd" onclick="setCorTexto('#ffffff')" title="Branco"></div>
+                    <div class="swatch" style="background:#111827" onclick="setCorTexto('#111827')" title="Preto"></div>
+                    <div class="swatch" style="background:#FEF9C3" onclick="setCorTexto('#FEF9C3')" title="Amarelo claro"></div>
+                    <div class="swatch" style="background:#E0F2FE" onclick="setCorTexto('#E0F2FE')" title="Azul claro"></div>
+                    <div class="swatch" style="background:#F0FDF4" onclick="setCorTexto('#F0FDF4')" title="Verde claro"></div>
+                    <div class="swatch" style="background:#FFF7ED" onclick="setCorTexto('#FFF7ED')" title="Creme"></div>
+                  </div>
+                </div>
+
+                <div class="cor-preview" id="corPreviewBtn" style="background:#1D9E75">
+                  <i class="ti ti-scan"></i> Toque para começar
+                </div>
+                <button class="btn btn-primary" style="margin-top:10px;width:100%" onclick="salvarConfig(['totem_cor','totem_cor_texto'])"><i class="ti ti-check"></i> Salvar cores</button>
+              </div>
+
+              <!-- Comportamento -->
+              <div class="totem-section">
+                <div class="totem-section-title"><i class="ti ti-settings"></i> Comportamento</div>
+                <div class="form-row"><label>Timeout de inatividade (segundos)</label><input type="number" id="cfg_totem_timeout" value="120" min="30" max="600"></div>
+                <div class="form-row"><label>Mensagem de boas-vindas</label><input type="text" id="cfg_totem_msg" placeholder="Autoatendimento 24h"></div>
+                <button class="btn btn-primary" style="width:100%" onclick="salvarConfig(['totem_timeout','totem_msg'])">Salvar</button>
+                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                  <a href="/totem" target="_blank" class="btn" style="width:100%;justify-content:center"><i class="ti ti-external-link"></i> Abrir tela do totem</a>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Preview do totem -->
+            <div class="totem-preview-wrap" style="display:flex;align-items:flex-start;gap:20px">
+              <div style="flex:1">
+                <div class="totem-preview-label">Pré-visualização — tela de boas-vindas</div>
+                <div class="totem-preview" id="totemPreview">
+                  <div class="tp-bg" id="tpBg"></div>
+                  <div class="tp-overlay" id="tpOverlay" style="position:absolute;inset:0;background:transparent;transition:background .3s"></div>
+                  <div class="tp-content">
+                    <div class="tp-logo" id="tpLogo"><i class="ti ti-shopping-cart"></i></div>
+                    <div class="tp-nome" id="tpNome" style="color:#fff">Mercadinho</div>
+                    <div class="tp-msg" id="tpMsg" style="color:rgba(255,255,255,0.75)">Autoatendimento 24h</div>
+                    <div class="tp-btn" id="tpBtn" style="background:#1D9E75"><i class="ti ti-scan"></i> Toque para começar</div>
+                  </div>
+                </div>
+              </div>
+              <div style="flex:1">
+                <div class="totem-preview-label">Pré-visualização — tela de compra</div>
+                <div class="totem-preview" id="totemPreviewPDV" style="background:#F0F4F8">
+                  <div class="tp-bg" id="tpBgPDV"></div>
+                  <div class="tp-overlay" id="tpOverlayPDV" style="position:absolute;inset:0;background:transparent;transition:background .3s"></div>
+                  <div style="position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;padding:10px;gap:6px">
+                    <div style="background:rgba(255,255,255,0.92);border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px)">
+                      <div style="width:24px;height:24px;border-radius:6px;background:var(--green-light);display:flex;align-items:center;justify-content:center;color:var(--green);font-size:12px"><i class="ti ti-shopping-cart"></i></div>
+                      <span style="font-size:11px;font-weight:600" id="tpPDVNome">Mercadinho</span>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.92);border-radius:8px;padding:8px 10px;backdrop-filter:blur(4px)">
+                      <div style="font-size:9px;color:#6B7280;font-weight:600;margin-bottom:4px">ESCANEIE O PRODUTO</div>
+                      <div style="height:6px;background:#E5E7EB;border-radius:3px"></div>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.92);border-radius:8px;padding:10px;flex:1;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center">
+                      <div style="text-align:center;color:#9CA3AF;font-size:10px">Itens da compra</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal-overlay hidden" id="modalProduto">
+  <div class="modal">
+    <div class="modal-head"><span class="modal-title" id="modalProdTitle">Novo produto</span><button class="modal-close" onclick="fecharModal('modalProduto')"><i class="ti ti-x"></i></button></div>
+    <input type="hidden" id="prodId">
+    <div class="modal-form">
+      <div class="form-row" style="grid-column:span 2"><label>Nome do produto *</label><input type="text" id="prodNome" placeholder="Ex: Refrigerante 350ml"></div>
+      <div class="form-row" style="grid-column:span 2"><label>Código de barras (escaneie ou digite)</label><input type="text" id="prodBarcode" placeholder="EAN-13"></div>
+      <div class="form-row"><label>Categoria</label><select id="prodCategoria"><option>Bebidas</option><option>Snacks</option><option>Laticínios</option><option>Higiene</option><option>Limpeza</option><option>Outros</option></select></div>
+      <div class="form-row"><label>Preço de venda (R$) *</label><input type="number" step="0.01" id="prodPrecoVenda" placeholder="0,00" oninput="calcMargem()"></div>
+      <div class="form-row"><label>Custo (R$)</label><input type="number" step="0.01" id="prodPrecoCusto" placeholder="0,00" oninput="calcMargem()"></div>
+      <div class="form-row"><label>Estoque inicial</label><input type="number" id="prodEstoque" placeholder="0"></div>
+      <div class="form-row"><label>Estoque mínimo</label><input type="number" id="prodEstMin" value="10"></div>
+      <div class="form-row"><label>Estoque máximo</label><input type="number" id="prodEstMax" value="100"></div>
+      <div class="margem-preview" id="margemPreview" style="grid-column:span 2"></div>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="fecharModal('modalProduto')">Cancelar</button><button class="btn btn-primary" onclick="salvarProduto()"><i class="ti ti-check"></i> Salvar produto</button></div>
+  </div>
+</div>
+
+<!-- MODAL REPOR -->
+<div class="modal-overlay hidden" id="modalRepor">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-head"><span class="modal-title">Repor estoque</span><button class="modal-close" onclick="fecharModal('modalRepor')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-form" style="grid-template-columns:1fr">
+      <div class="repor-info" id="reporInfo"></div>
+      <div class="form-row"><label>Quantidade a adicionar</label><input type="number" id="reporQtd" placeholder="0" min="1"></div>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="fecharModal('modalRepor')">Cancelar</button><button class="btn btn-primary" onclick="confirmarRepor()">Confirmar reposição</button></div>
+  </div>
+</div>
+
+<!-- MODAL USUÁRIO -->
+<div class="modal-overlay hidden" id="modalUsuario">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head"><span class="modal-title" id="modalUserTitle">Novo usuário</span><button class="modal-close" onclick="fecharModal('modalUsuario')"><i class="ti ti-x"></i></button></div>
+    <input type="hidden" id="userId">
+    <div class="modal-form" style="grid-template-columns:1fr">
+      <div class="form-row"><label>Nome completo *</label><input type="text" id="inputUserNome" placeholder="Ex: João Silva"></div>
+      <div class="form-row"><label>Login * <span style="font-weight:400;color:var(--text3)">(único, sem espaços)</span></label><input type="text" id="userLogin" placeholder="joao.silva" autocomplete="off"></div>
+      <div class="form-row"><label>Senha * <span id="senhaHint" style="font-weight:400;color:var(--text3)">(mínimo 4 caracteres)</span></label><input type="password" id="userSenha" placeholder="••••••••" autocomplete="new-password"></div>
+      <div class="form-row"><label>Perfil de acesso</label>
+        <select id="userPerfil" onchange="mostrarPermissoes()">
+          <option value="repositor">Repositor — acesso restrito ao estoque</option>
+          <option value="administrador">Administrador — acesso total</option>
+        </select>
+      </div>
+      <div class="permissoes-box" id="permissoesBox"></div>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="fecharModal('modalUsuario')">Cancelar</button><button class="btn btn-primary" onclick="salvarUsuario()"><i class="ti ti-check"></i> Salvar usuário</button></div>
+  </div>
+</div>
+
+<!-- MODAL SUCESSO -->
+<div class="modal-overlay hidden" id="modalSucesso">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-success"><div class="success-icon"><i class="ti ti-circle-check"></i></div><div class="success-title">Venda concluída!</div><div class="success-sub" id="successMsg"></div><button class="btn btn-primary" style="margin-top:20px;width:100%" onclick="fecharModal('modalSucesso')">Nova venda</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

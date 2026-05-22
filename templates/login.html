@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entrar — MercadinhoApp</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/tabler-icons.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Sora',sans-serif;background:linear-gradient(135deg,#0F6E56,#1D9E75);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:20px;padding:40px 36px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.logo{width:60px;height:60px;background:#E1F5EE;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#1D9E75;font-size:28px;margin:0 auto 16px}
+.logo img{max-width:52px;max-height:52px;object-fit:contain;border-radius:8px}
+h1{text-align:center;font-size:20px;font-weight:700;color:#111;margin-bottom:4px}
+.sub{text-align:center;font-size:13px;color:#6B7280;margin-bottom:28px}
+label{display:block;font-size:12px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.field{position:relative;margin-bottom:16px}
+.field i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#9CA3AF;font-size:17px;pointer-events:none}
+input{width:100%;padding:11px 14px 11px 40px;font-size:14px;border:1.5px solid #E5E7EB;border-radius:10px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s;color:#111}
+input:focus{border-color:#1D9E75;box-shadow:0 0 0 3px rgba(29,158,117,.12)}
+.btn{width:100%;padding:13px;font-size:15px;font-weight:700;background:#1D9E75;color:#fff;border:none;border-radius:10px;cursor:pointer;font-family:inherit;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+.btn:hover{background:#0F6E56}
+.btn:disabled{background:#9CA3AF;cursor:not-allowed}
+.erro{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:500;margin-top:12px;display:none;align-items:center;gap:8px}
+.erro.show{display:flex}
+.hint{text-align:center;font-size:12px;color:#9CA3AF;margin-top:20px;line-height:1.8}
+.spinner{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo" id="logoArea"><i class="ti ti-shopping-cart"></i></div>
+  <h1 id="nomeApp">MercadinhoApp</h1>
+  <div class="sub">Painel administrativo</div>
+
+  <div class="field">
+    <label>Login</label>
+    <div style="position:relative">
+      <i class="ti ti-user"></i>
+      <input type="text" id="fLogin" placeholder="admin" autocomplete="username">
+    </div>
+  </div>
+  <div class="field">
+    <label>Senha</label>
+    <div style="position:relative">
+      <i class="ti ti-lock"></i>
+      <input type="password" id="fSenha" placeholder="••••••••" autocomplete="current-password">
+    </div>
+  </div>
+
+  <button class="btn" id="btnEntrar" onclick="entrar()">
+    <div class="spinner" id="spinner"></div>
+    <i class="ti ti-login" id="btnIcon"></i>
+    <span id="btnTexto">Entrar</span>
+  </button>
+
+  <div class="erro" id="erroMsg">
+    <i class="ti ti-alert-circle"></i>
+    <span id="erroTexto">Login ou senha incorretos</span>
+  </div>
+
+  <div class="hint">
+    Primeiro acesso: <strong>admin</strong> / <strong>admin123</strong>
+  </div>
+</div>
+
+<script>
+// Permitir Enter nos campos
+document.getElementById('fLogin').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('fSenha').focus(); });
+document.getElementById('fSenha').addEventListener('keydown', e => { if(e.key==='Enter') entrar(); });
+
+async function entrar() {
+  const login = document.getElementById('fLogin').value.trim();
+  const senha = document.getElementById('fSenha').value;
+  const btn   = document.getElementById('btnEntrar');
+  const err   = document.getElementById('erroMsg');
+
+  err.classList.remove('show');
+
+  if (!login || !senha) {
+    mostrarErro('Preencha login e senha.');
+    return;
+  }
+
+  // Estado de carregando
+  btn.disabled = true;
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('btnIcon').style.display  = 'none';
+  document.getElementById('btnTexto').textContent    = 'Entrando...';
+
+  try {
+    const resp = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ login, senha })
+    });
+
+    const data = await resp.json();
+
+    if (resp.ok && data.ok) {
+      document.getElementById('btnTexto').textContent = 'Abrindo painel...';
+      window.location.replace('/admin');
+    } else {
+      mostrarErro((data.erro || 'Erro desconhecido') + ' [HTTP ' + resp.status + ']');
+      resetBtn();
+    }
+  } catch (e) {
+    mostrarErro('Erro de conexão com o servidor: ' + e.message);
+    resetBtn();
+  }
+}
+
+function mostrarErro(msg) {
+  document.getElementById('erroTexto').textContent = msg;
+  document.getElementById('erroMsg').classList.add('show');
+  document.getElementById('fSenha').value = '';
+  document.getElementById('fSenha').focus();
+}
+
+function resetBtn() {
+  const btn = document.getElementById('btnEntrar');
+  btn.disabled = false;
+  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('btnIcon').style.display  = '';
+  document.getElementById('btnTexto').textContent    = 'Entrar';
+}
+
+// Carregar nome/logo sem bloquear
+fetch('/api/config/publico').then(r => r.ok ? r.json() : null).then(cfg => {
+  if (!cfg) return;
+  if (cfg.nome_mercadinho) document.getElementById('nomeApp').textContent = cfg.nome_mercadinho;
+  if (cfg.logo_path)       document.getElementById('logoArea').innerHTML  = `<img src="${cfg.logo_path}" alt="Logo">`;
+}).catch(()=>{});
+
+document.getElementById('fLogin').focus();
+</script>
+</body>
+</html>
